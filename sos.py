@@ -1,42 +1,39 @@
 from flask import Blueprint, request, jsonify
 from storage import SOS_LOGS, now_ts
 from auth import require_auth
-from dummy_devices import start_video, stop_video
 
 sos_bp = Blueprint("sos", __name__)
 
-@sos_bp.post("/sos/start")
+@sos_bp.route("/sos/start", methods=["POST"])
 @require_auth
 def sos_start():
     email = request.user_email
-
-    # Start the (dummy) video stream
-    msg = start_video()  # FUTURE: trigger actual ESP32-CAM or streaming service
-
+    data = request.get_json(force=True, silent=True) or {}
+    note = data.get("note", "SOS started")
     entry = {
         "ts": now_ts(),
         "action": "start",
-        "note": msg,
+        "note": note,
     }
     SOS_LOGS.setdefault(email, []).append(entry)
+    # FUTURE: trigger notifications / start camera stream
     return jsonify(ok=True, data=entry)
 
-@sos_bp.post("/sos/stop")
+@sos_bp.route("/sos/stop", methods=["POST"])
 @require_auth
 def sos_stop():
     email = request.user_email
-
-    msg = stop_video()  # FUTURE: stop actual stream
-
+    data = request.get_json(force=True, silent=True) or {}
+    note = data.get("note", "SOS stopped")
     entry = {
         "ts": now_ts(),
         "action": "stop",
-        "note": msg,
+        "note": note,
     }
     SOS_LOGS.setdefault(email, []).append(entry)
     return jsonify(ok=True, data=entry)
 
-@sos_bp.get("/sos/logs")
+@sos_bp.route("/sos/logs", methods=["GET"])
 @require_auth
 def sos_logs():
     email = request.user_email

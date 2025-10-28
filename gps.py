@@ -1,24 +1,32 @@
-from flask import Blueprint, jsonify, request
+"""
+GPS endpoint — store or retrieve user location (demo).
+Later: replace with actual GPS tracking data from device.
+"""
+
+from flask import Blueprint, request, jsonify
 from auth import require_auth
-from dummy_devices import get_location
+from storage import USERS
 
 gps_bp = Blueprint("gps", __name__)
 
-@gps_bp.get("/location")
+@gps_bp.route("/gps", methods=["POST"])
+@require_auth
+def save_gps():
+    email = request.user_email
+    data = request.get_json(force=True, silent=True) or {}
+    lat = data.get("latitude")
+    lon = data.get("longitude")
+    if lat is None or lon is None:
+        return jsonify(ok=False, error="Missing latitude or longitude"), 400
+
+    user = USERS.setdefault(email, {"email": email})
+    user["last_location"] = {"latitude": lat, "longitude": lon}
+    return jsonify(ok=True, data=user["last_location"])
+
+@gps_bp.route("/gps", methods=["GET"])
 @require_auth
 def get_gps():
-    # Demo returns a dummy location
-    return jsonify(ok=True, data=get_location())
-
-# (Optional) If you want the frontend to POST the phone's GPS to backend:
-@gps_bp.post("/location")
-@require_auth
-def update_gps():
-    """
-    FUTURE: Call this from the frontend's geolocation watcher to persist the
-    latest phone coordinates for the user, or forward to guardians.
-    """
-    payload = request.get_json(force=True, silent=True) or {}
-    # You could store this into a DB table keyed by user here.
-    # For now, just echo back.
-    return jsonify(ok=True, data=payload)
+    email = request.user_email
+    user = USERS.get(email, {})
+    loc = user.get("last_location", {})
+    return jsonify(ok=True, data=loc)

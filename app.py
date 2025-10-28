@@ -8,6 +8,8 @@ from sos import sos_bp
 from vitals import vitals_bp
 from gps import gps_bp
 from callback import callback_bp
+from devices import devices_bp
+from notifications import notifications_bp
 
 def create_app():
     app = Flask(__name__)
@@ -22,7 +24,8 @@ def create_app():
     app.register_blueprint(vitals_bp,   url_prefix="/api")
     app.register_blueprint(gps_bp,      url_prefix="/api")
     app.register_blueprint(callback_bp, url_prefix="/api")
-
+    app.register_blueprint(devices_bp, url_prefix="/api")
+    app.register_blueprint(notifications_bp, url_prefix="/api")
     @app.get("/api/health")
     def health():
         return jsonify(ok=True, service="sentinel-backend", status="healthy")

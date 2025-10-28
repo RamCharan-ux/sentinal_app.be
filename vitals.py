@@ -1,18 +1,26 @@
-from flask import Blueprint, jsonify
+"""
+Vitals endpoint — store health/vital info locally.
+Later: connect to actual sensors or wearable devices.
+"""
+
+from flask import Blueprint, request, jsonify
 from auth import require_auth
-from dummy_devices import get_heartbeat, get_battery
+from storage import USERS
 
 vitals_bp = Blueprint("vitals", __name__)
 
-@vitals_bp.get("/heartbeat")
+@vitals_bp.route("/vitals", methods=["POST"])
 @require_auth
-def heartbeat():
-    bpm = get_heartbeat()  # FUTURE: pull latest from sensor/MQTT
-    # Optional: implement threshold alerts on server side
-    return jsonify(ok=True, data={"bpm": bpm})
+def post_vitals():
+    email = request.user_email
+    data = request.get_json(force=True, silent=True) or {}
+    USERS.setdefault(email, {"email": email})
+    USERS[email]["vitals"] = data
+    return jsonify(ok=True, message="Vitals stored", data=data)
 
-@vitals_bp.get("/battery")
+@vitals_bp.route("/vitals", methods=["GET"])
 @require_auth
-def battery():
-    pct = get_battery()  # FUTURE: actual reading
-    return jsonify(ok=True, data={"percent": pct})
+def get_vitals():
+    email = request.user_email
+    data = USERS.get(email, {}).get("vitals", {})
+    return jsonify(ok=True, data=data)
